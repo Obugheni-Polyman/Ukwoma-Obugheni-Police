@@ -74,7 +74,16 @@ def parse(block):
     return dict(key=key, title=tc(L[1]), ref=ref, verse=verse, body=body, decl=decl, quote=quote, mon=MONF[mi], d=int(m.group(1)), y=m.group(3))
 
 raw = open(os.path.join(ROOT, 'devotionals.txt'), encoding='utf-8').read()
-ents = [e for e in (parse(b) for b in re.split(r'^\s*={3,}\s*$', raw, flags=re.M)) if e]
+ents = []
+for _b in re.split(r'^\s*={3,}\s*$', raw, flags=re.M):
+    if not _b.strip(): continue
+    try:
+        _e = parse(_b)
+    except Exception as _ex:   # a typo in one devotional must not stop the whole site build
+        print('WARNING: skipped a devotional it could not read:', repr(_b.strip()[:70]), '->', _ex)
+        continue
+    if _e: ents.append(_e)
+    else: print('WARNING: skipped a block that is not a complete devotional:', repr(_b.strip()[:70]))
 ents.sort(key=lambda e: e['key'], reverse=True)
 ents = [e for e in ents if e['key'] <= TODAY]
 import datetime
