@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop | OPC Digital Income Hub</title>
+<style>
+  :root { --ink:#17231d; --muted:#5d6b63; --paper:#f5f7f4; --card:#fff; --line:#d5dcd7; --accent:#0f6b46; --error:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--paper); color:var(--ink);
+    font:16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  main { max-width:640px; margin:0 auto; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  h2 { font-size:1.1rem; margin:32px 0 8px; }
+  nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; color:var(--muted); }
+  a { color:var(--accent); }
+  .item { display:flex; gap:16px; justify-content:space-between; align-items:center;
+    padding:14px 0; border-bottom:1px solid var(--line); }
+  .item p { margin:0; color:var(--muted); font-size:.9rem; }
+  .price { font-weight:600; white-space:nowrap; }
+  button { font:inherit; font-weight:600; padding:8px 16px; border:0; border-radius:6px;
+    background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  #message { min-height:1.5em; margin:16px 0; }
+  #message.error { color:var(--error); }
+  #message.ok { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <nav><strong>OPC Digital Income Hub</strong><a href="auth.html" id="account-link">Sign in</a></nav>
+  <p id="message" role="status" aria-live="polite"></p>
+
+  <h1>Products</h1>
+  <div id="products"></div>
+
+  <h2>Membership</h2>
+  <p id="membership-status" hidden></p>
+  <div id="plans"></div>
+
+  <section id="orders-section" hidden>
+    <h2>Your purchases</h2>
+    <div id="orders"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>
+  const supabaseClient = window.supabase.createClient(
+    "https://opilimyyghjmjenzhnqc.supabase.co",
+    "sb_publishable_0_IZvnT64IKOJA34NCQXuA_cigdNcEE"
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const naira = (kobo) => "₦" + (kobo / 100).toLocaleString("en-NG");
+  const productNames = {};
+  let session = null;
+
+  function say(text, kind) {
+    $("message").textContent = text || "";
+    $("message").className = kind || "";
+  }
+
+  function row(title, sub, right) {
+    const el = document.createElement("div");
+    el.className = "item";
+    const left = document.createElement("div");
+    const t = document.createElement("strong");
+    t.textContent = title;
+    left.appendChild(t);
+    if (sub) {
+      const p = document.createElement("p");
+      p.textContent = sub;
+      left.appendChild(p);
+    }
+    el.append(left, right);
+    return el;
+  }
+
+  async function loadProducts() {
+    const { data, error } = await supabaseClient
+      .from("products").select("id, name, description, amount_kobo").order("created_at");
+    if (error) return say("Could not load products.", "error");
+    const box = $("products");
+    box.replaceChildren();
+    if (!data.length) box.textContent = "No products yet.";
+    for (const p of data) {
+      productNames[p.id] = p.name;
+      const right = document.createElement("div");
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = naira(p.amount_kobo) + " ";
+      const btn = document.createElement("button");
+      btn.textContent = "Buy";
+      btn.onclick = () => buy(p.id, btn);
+      right.append(price, btn);
+      box.appendChild(row(p.name, p.description, right));
+    }
+  }
+
+  async function buy(productId, btn) {
+    if (!session) { window.location.href = "auth.html"; return; }
+    btn.disabled = true;
+    say("Starting checkout…");
+    const { data, error } = await supabaseClient.functions.invoke("create-checkout", {
+      body: { product_id: productId }
+    });
+    if (error || !data?.authorization_url) {
+      btn.disabled = false;
+      return say("Could not start checkout. Try again.", "error");
+    }
+    window.location.href = data.authorization_url; // Paystack hosted checkout
+  }
+
+  async function loadPlans() {
+    const { data, error } = await supabaseClient
+      .from("membership_plans").select("id, name, description, amount_kobo, duration_days")
+      .order("amount_kobo");
+    if (error) return;
+    const box = $("plans");
+    box.replaceChildren();
+    if (!data.length) box.textContent = "No plans available yet.";
+    for (const p of data) {
+      const right = document.createElement("div");
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = naira(p.amount_kobo) + " / " + p.duration_days + " days ";
+      const btn = document.createElement("button");
+      btn.textContent = "Join";
+      btn.onclick = () => joinPlan(p.id, btn);
+      right.append(price, btn);
+      box.appendChild(row(p.name, p.description, right));
+    }
+  }
+
+  async function joinPlan(planId, btn) {
+    if (!session) { window.location.href = "auth.html"; return; }
+    btn.disabled = true;
+    say("Starting checkout…");
+    const { data, error } = await supabaseClient.functions.invoke("create-membership-checkout", {
+      body: { plan_id: planId }
+    });
+    if (error || !data?.authorization_url) {
+      btn.disabled = false;
+      let reason = "Could not start checkout. Try again.";
+      try { reason = (await error.context.json()).error || reason; } catch (_) {}
+      return say(reason, "error");
+    }
+    window.location.href = data.authorization_url;
+  }
+
+  async function loadMembership() {
+    const { data } = await supabaseClient
+      .from("memberships").select("plan_name, expires_at")
+      .eq("status", "active").gt("expires_at", new Date().toISOString())
+      .order("expires_at", { ascending: false }).limit(1);
+    const el = $("membership-status");
+    if (!data?.length) return (el.hidden = true);
+    el.hidden = false;
+    el.textContent = data[0].plan_name + " is active until " +
+      new Date(data[0].expires_at).toLocaleDateString("en-NG") + ".";
+  }
+
+  async function loadOrders() {
+    const { data, error } = await supabaseClient
+      .from("orders").select("id, product_id, status, amount_kobo, created_at")
+      .eq("status", "paid").order("created_at", { ascending: false });
+    if (error) return;
+    $("orders-section").hidden = false;
+    const box = $("orders");
+    box.replaceChildren();
+    if (!data.length) box.textContent = "No purchases yet.";
+    for (const o of data) {
+      const btn = document.createElement("button");
+      btn.textContent = "Download";
+      btn.onclick = () => download(o.id, btn);
+      box.appendChild(row(
+        productNames[o.product_id] || "Product",
+        new Date(o.created_at).toLocaleDateString("en-NG") + " · " + naira(o.amount_kobo),
+        btn
+      ));
+    }
+  }
+
+  async function download(orderId, btn) {
+    btn.disabled = true;
+    const { data, error } = await supabaseClient.functions.invoke("get-download", {
+      body: { order_id: orderId }
+    });
+    btn.disabled = false;
+    if (error || !data?.downloads?.length) return say("Could not get your download. Try again.", "error");
+    for (const f of data.downloads) window.open(f.url, "_blank"); // links expire in 2 minutes
+  }
+
+  // Paystack sends people back here with ?reference=... after paying.
+  // The webhook marks the order paid, which can take a few seconds.
+  async function confirmPayment(reference) {
+    say("Confirming your payment…");
+    for (let i = 0; i < 10; i++) {
+      const { data: order } = await supabaseClient
+        .from("orders").select("status").eq("paystack_reference", reference).maybeSingle();
+      const { data: member } = await supabaseClient
+        .from("memberships").select("status").eq("paystack_reference", reference).maybeSingle();
+      if (order?.status === "paid" || member?.status === "active") {
+        history.replaceState(null, "", "shop.html");
+        say(member ? "Payment received. Your membership is active." : "Payment received. Your download is ready below.", "ok");
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    say("We haven't received confirmation yet. Refresh in a minute; if you were charged, your purchase will appear below.", "error");
+  }
+
+  (async () => {
+    const { data } = await supabaseClient.auth.getSession();
+    session = data.session;
+    if (session) $("account-link").textContent = session.user.email;
+    await Promise.all([loadProducts(), loadPlans()]);
+    const reference = new URLSearchParams(location.search).get("reference");
+    if (session && reference) await confirmPayment(reference);
+    if (session) await Promise.all([loadOrders(), loadMembership()]);
+  })();
+</script>
+</body>
+</html>
