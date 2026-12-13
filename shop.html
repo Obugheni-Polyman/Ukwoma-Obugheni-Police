@@ -108,7 +108,10 @@
     });
     if (error || !data?.authorization_url) {
       btn.disabled = false;
-      return say("Could not start checkout. Try again.", "error");
+      let reason = "Could not start checkout. Try again.";
+      try { reason = (await error.context.json()).error || reason; } catch (_) {}
+      if (error?.message) reason += " [" + error.message + "]";
+      return say(reason, "error");
     }
     window.location.href = data.authorization_url; // Paystack hosted checkout
   }
@@ -189,7 +192,11 @@
       body: { order_id: orderId }
     });
     btn.disabled = false;
-    if (error || !data?.downloads?.length) return say("Could not get your download. Try again.", "error");
+    if (error || !data?.downloads?.length) {
+      let reason = "Could not get your download. Try again.";
+      try { reason = (await error.context.json()).error || reason; } catch (_) {}
+      return say(reason, "error");
+    }
     for (const f of data.downloads) window.open(f.url, "_blank"); // links expire in 2 minutes
   }
 
