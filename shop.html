@@ -110,7 +110,7 @@
       btn.disabled = false;
       let reason = "Could not start checkout. Try again.";
       try { reason = (await error.context.json()).error || reason; } catch (_) {}
-      if (error?.message) reason += " [" + error.message + "]";
+      reason += " [build 3: " + (error?.message || "no error") + " | " + JSON.stringify(data) + "]";
       return say(reason, "error");
     }
     window.location.href = data.authorization_url; // Paystack hosted checkout
