@@ -39,7 +39,7 @@
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>OPC <span>Admin</span></h1><div class="actions"><span class="muted" id="who" style="color:#cdd8ea"></span><button class="btn ghost" id="refresh" type="button">Refresh</button></div></div></header>
+<header><div class="wrap"><h1>OPC <span>Admin</span></h1><div class="actions"><span class="muted" id="who" style="color:#cdd8ea"></span><button class="btn ghost" id="refresh" type="button">Refresh</button><button class="btn ghost" id="signout" type="button">Sign out</button></div></div></header>
 <main class="wrap">
   <p id="msg" role="status" aria-live="polite"></p>
   <p id="gate" class="muted" hidden></p>
@@ -143,6 +143,7 @@
     ["orders", "members", "affiliates"].forEach((t) => $("tab-" + t).hidden = t !== b.dataset.tab);
   });
   $("refresh").onclick = load;
+  $("signout").onclick = async () => { await supabaseClient.auth.signOut(); window.location.href = "shop.html"; };
   $("add-form").onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -153,7 +154,7 @@
     const { data: s } = await supabaseClient.auth.getSession();
     if (!s.session) {
       $("gate").hidden = false;
-      $("gate").replaceChildren(document.createTextNode("Please "), Object.assign(el("a", "", "sign in"), { href: "auth.html" }), document.createTextNode(" with the owner account first."));
+      $("gate").replaceChildren(document.createTextNode("Please "), Object.assign(el("a", "", "sign in"), { href: "auth.html?next=admin.html" }), document.createTextNode(" with the owner account first."));
       return;
     }
     $("who").textContent = s.session.user.email;
