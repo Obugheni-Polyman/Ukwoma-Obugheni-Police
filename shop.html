@@ -4,292 +4,334 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shop | OPC Digital Income Hub</title>
+<meta name="theme-color" content="#0A2342">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#17231d; --muted:#5d6b63; --paper:#f5f7f4; --card:#fff; --line:#d5dcd7; --accent:#0f6b46; --soft:#e3f1ea; --error:#b3261e; }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:24px; background:var(--paper); color:var(--ink);
-    font:16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
-  main { max-width:680px; margin:0 auto; }
-  h1 { font-size:1.5rem; margin:0 0 4px; }
-  h2 { font-size:1.1rem; margin:32px 0 8px; }
-  nav { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; color:var(--muted); flex-wrap:wrap; }
-  a { color:var(--accent); }
-  .item { display:flex; gap:16px; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
-  .item p, .small { margin:0; color:var(--muted); font-size:.9rem; }
-  .price { font-weight:600; white-space:nowrap; }
-  .was { text-decoration:line-through; color:var(--muted); font-weight:400; margin-right:6px; }
-  .tag { font-size:.75rem; background:var(--soft); color:var(--accent); padding:2px 8px; border-radius:999px; margin-left:6px; font-weight:600; }
-  .right { display:flex; align-items:center; gap:10px; text-align:right; }
-  .banner { background:var(--soft); border:1px solid #b9d9c8; padding:12px 14px; border-radius:8px; margin-bottom:16px; }
-  .banner.warn { background:#fdf1e3; border-color:#ecc78f; }
-  button { font:inherit; font-weight:600; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
-  button.link { background:none; color:var(--accent); padding:0; font-weight:400; text-decoration:underline; }
-  button:disabled { opacity:.6; cursor:wait; }
-  button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-  input { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; width:100%; max-width:260px; }
-  details { margin:0 0 8px; }
-  summary { cursor:pointer; color:var(--accent); }
-  #message { min-height:1.5em; margin:12px 0; }
-  #message.error { color:var(--error); }
-  #message.ok { color:var(--accent); }
+  :root { --navy:#0a2342; --navy2:#12335f; --gold:#c9a227; --gold2:#ecd27a; --ink:#14213a; --muted:#667085;
+    --bg:#f6f4ee; --card:#fff; --line:#e7e2d4; --error:#b3261e; --ok:#0f6b46; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  .serif { font-family:"Playfair Display",Georgia,serif; }
+
+  .hero { background:radial-gradient(900px 380px at 85% -10%,#24558f 0%,transparent 60%),linear-gradient(160deg,var(--navy),#06172e);
+    color:#fff; padding:22px 0 84px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .brand { font-family:"Playfair Display",Georgia,serif; font-weight:700; font-size:1.05rem; letter-spacing:.2px; }
+  .brand span { color:var(--gold2); }
+  .pill { border:1px solid rgba(255,255,255,.35); color:#fff; border-radius:999px; padding:6px 14px; font-size:.82rem;
+    text-decoration:none; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hero h1 { font-family:"Playfair Display",Georgia,serif; font-size:clamp(1.9rem,5.5vw,3rem); line-height:1.15; margin:36px 0 10px; max-width:640px; }
+  .hero h1 em { color:var(--gold2); font-style:normal; }
+  .lede { color:#cdd8ea; max-width:560px; margin:0; }
+  .trust { display:flex; flex-wrap:wrap; gap:8px 18px; margin:20px 0 0; padding:0; list-style:none; color:#dbe5f5; font-size:.85rem; }
+  .trust li::before { content:"✓ "; color:var(--gold2); font-weight:700; }
+
+  .content { margin-top:-48px; padding-bottom:48px; }
+  .msg { border-radius:12px; padding:12px 16px; margin:0 0 16px; font-weight:500; box-shadow:0 8px 24px -14px rgba(10,35,66,.35); }
+  .msg:empty { display:none; }
+  .msg.error { background:#fdecea; color:var(--error); }
+  .msg.ok { background:#e7f5ee; color:var(--ok); }
+
+  .vip { background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; border:1px solid var(--gold); border-radius:18px;
+    padding:18px 22px; margin:0 0 8px; box-shadow:0 18px 36px -20px rgba(10,35,66,.6); display:flex; gap:14px; align-items:center; }
+  .vip::before { content:"♛"; color:var(--gold2); font-size:1.6rem; }
+  .vip[hidden] { display:none; }
+
+  .section { margin-top:40px; }
+  .section-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  h2 { font-family:"Playfair Display",Georgia,serif; font-size:1.6rem; margin:0; }
+  h2::after { content:""; display:block; width:44px; height:3px; border-radius:3px; background:var(--gold); margin-top:8px; }
+  .sub { color:var(--muted); margin:8px 0 0; max-width:560px; font-size:.95rem; }
+  .ref { color:var(--muted); font-size:.85rem; }
+  .ref input { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; width:190px; margin-left:6px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px; }
+  .card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px;
+    display:flex; flex-direction:column; gap:10px; box-shadow:0 1px 2px rgba(10,35,66,.05),0 14px 30px -20px rgba(10,35,66,.35);
+    transition:transform .2s ease, box-shadow .2s ease; }
+  .card:hover { transform:translateY(-3px); box-shadow:0 1px 2px rgba(10,35,66,.06),0 22px 38px -20px rgba(10,35,66,.45); }
+  .tile { width:48px; height:48px; border-radius:14px; display:grid; place-items:center; font-size:1.4rem;
+    background:linear-gradient(135deg,var(--navy),#1d4a85); box-shadow:inset 0 0 0 1px rgba(236,210,122,.35); }
+  .card h3 { font-size:1.05rem; line-height:1.3; margin:6px 0 0; }
+  .desc { color:var(--muted); font-size:.9rem; margin:0; flex:1; }
+  .tag { align-self:flex-start; font-size:.72rem; font-weight:600; letter-spacing:.3px; text-transform:uppercase;
+    color:#7a5e00; background:#fbf1cf; border-radius:999px; padding:3px 10px; }
+  .foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px; padding-top:14px; border-top:1px solid var(--line); }
+  .price { font-weight:700; font-size:1.15rem; }
+  .price s { color:var(--muted); font-weight:400; font-size:.85rem; margin-right:6px; }
+  .price small { display:block; color:var(--muted); font-weight:500; font-size:.75rem; }
+
+  .btn { font:inherit; font-weight:700; border:0; cursor:pointer; border-radius:12px; padding:10px 18px; color:#1a1405;
+    background:linear-gradient(180deg,var(--gold2),var(--gold)); box-shadow:0 6px 14px -8px rgba(201,162,39,.9); }
+  .btn:hover { filter:brightness(1.05); }
+  .btn.navy { color:#fff; background:linear-gradient(180deg,var(--navy2),var(--navy)); box-shadow:0 6px 14px -8px rgba(10,35,66,.9); }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .btn:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+
+  .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px; align-items:stretch; }
+  .card.featured { border:2px solid var(--gold); background:linear-gradient(180deg,#fffdf4,#fff); }
+  .badge { position:absolute; top:-12px; right:18px; background:var(--navy); color:var(--gold2); font-size:.72rem; font-weight:700;
+    letter-spacing:.4px; text-transform:uppercase; border-radius:999px; padding:4px 12px; border:1px solid var(--gold); }
+
+  .rows { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:4px 20px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .row small { display:block; color:var(--muted); }
+  .empty { color:var(--muted); padding:14px 0; }
+
+  footer { background:var(--navy); color:#b9c6dc; padding:28px 0; font-size:.85rem; }
+  footer a { color:var(--gold2); }
+  @media (prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
   [hidden] { display:none !important; }
-  @media (max-width:480px) { .item { flex-direction:column; align-items:flex-start; } .right { width:100%; justify-content:space-between; } }
 </style>
 </head>
 <body>
-<main>
-  <nav>
-    <strong>OPC Digital Income Hub</strong>
-    <span><a href="auth.html" id="account-link">Sign in</a> <button class="link" id="signout" hidden>Sign out</button></span>
-  </nav>
+<header class="hero">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">OPC <span>Digital Income Hub</span></div>
+      <a class="pill" href="auth.html" id="account-link">Sign in</a>
+    </div>
+    <h1>Premium resources to <em>grow</em> your work and income</h1>
+    <p class="lede">Toolkits, templates and guides from Obugheni-Polyman Consulting. Pay once, download instantly.</p>
+    <ul class="trust"><li>Secure Paystack checkout</li><li>Instant private downloads</li><li>VIP discounts and free items</li></ul>
+  </div>
+</header>
 
-  <p id="message" role="status" aria-live="polite"></p>
-  <div id="banner" class="banner" hidden></div>
+<main class="wrap content">
+  <p id="message" class="msg" role="status" aria-live="polite"></p>
+  <p id="vip-status" class="vip" hidden></p>
 
-  <details>
-    <summary>Have a referral code?</summary>
-    <p class="small" style="margin:8px 0 6px">Enter the code of the person who told you about us.</p>
-    <input id="ref-input" placeholder="Referral code (optional)" autocomplete="off">
-  </details>
-
-  <section id="members-section" hidden>
-    <h2>Members area</h2>
-    <p class="small">Free for VIP members, plus members-only releases.</p>
-    <div id="members-list"></div>
+  <section class="section" id="included-section" hidden>
+    <div class="section-head"><div><h2>Included with your VIP</h2></div></div>
+    <div class="grid" id="included"></div>
   </section>
 
-  <h2>Products</h2>
-  <div id="products"></div>
+  <section class="section">
+    <div class="section-head">
+      <div><h2>Products</h2></div>
+      <label class="ref" for="ref">Referral code (optional)<input id="ref" autocomplete="off" placeholder="e.g. favourobugheni"></label>
+    </div>
+    <div class="grid" id="products"></div>
+  </section>
 
-  <h2>VIP Membership</h2>
-  <p class="small">Free access to selected products, 50% off the rest, a members-only downloads area, WhatsApp support and early access.</p>
-  <div id="plans"></div>
+  <section class="section">
+    <div class="section-head"><div><h2>VIP Membership</h2>
+      <p class="sub">Free access to selected products, 50% off the rest, a members-only downloads area, WhatsApp support and early access to new releases.</p></div></div>
+    <div class="plans" id="plans"></div>
+  </section>
 
-  <section id="orders-section" hidden>
-    <h2>Your purchases</h2>
-    <div id="orders"></div>
+  <section class="section" id="orders-section" hidden>
+    <div class="section-head"><div><h2>Your purchases</h2></div></div>
+    <div class="rows" id="orders"></div>
   </section>
 </main>
 
+<footer><div class="wrap">&copy; 2026 Obugheni-Polyman Consulting Services &middot; Payments secured by Paystack &middot; <a href="/terms.html">Terms and Refunds</a> &middot; <a href="/privacy.html">Privacy</a></div></footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script>
-  const sc = window.supabase.createClient(
+  const supabaseClient = window.supabase.createClient(
     "https://opilimyyghjmjenzhnqc.supabase.co",
     "sb_publishable_0_IZvnT64IKOJA34NCQXuA_cigdNcEE"
   );
 
   const $ = (id) => document.getElementById(id);
-  const naira = (kobo) => "₦" + (kobo / 100).toLocaleString("en-NG");
-  const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
-  const vipPrice = (p) => Math.round(p.amount_kobo * (100 - p.member_discount_percent) / 100);
-  const names = {};
-  let session = null, member = null, lapsed = null;
+  const naira = (kobo) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
+  const fmtDate = (d) => new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+  const DAY = 86400000, REF_KEY = "opc_ref";
+  const productNames = {};
+  let session = null, member = null;
 
-  function cleanRef(v) { return (v || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40); }
-  function getRef() { try { return localStorage.getItem("opc_ref") || ""; } catch (_) { return ""; } }
-  function setRef(v) { try { localStorage.setItem("opc_ref", v); } catch (_) {} }
+  function say(text, kind) { $("message").textContent = text || ""; $("message").className = "msg " + (kind || ""); }
+  const cleanRef = (v) => (v || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+  const storedRef = () => { try { return localStorage.getItem(REF_KEY) || ""; } catch (_) { return ""; } };
+  const saveRef = (v) => { try { v ? localStorage.setItem(REF_KEY, v) : localStorage.removeItem(REF_KEY); } catch (_) {} };
+  const currentRef = () => cleanRef($("ref").value);
 
-  function say(text, kind) { $("message").textContent = text || ""; $("message").className = kind || ""; }
-
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
+  async function reasonFrom(error, fallback) {
+    try { const j = await error.context.json(); if (j && j.error) return j.error; } catch (_) {}
+    return fallback;
   }
 
-  function row(title, sub, right, tag) {
-    const item = el("div", "", "item");
-    const left = document.createElement("div");
-    const t = el("strong", title);
-    if (tag) t.appendChild(el("span", tag, "tag"));
+  const ICONS = [["toolkit","📋"],["e-book","📘"],["ebook","📘"],["goal","🎯"],["template","💻"],["document","📑"],["business","📑"],
+    ["safety","🦺"],["mobility","🔋"],["faith","📖"],["growth","🌱"]];
+  function icon(name) { const n = name.toLowerCase(); for (const [k, v] of ICONS) if (n.includes(k)) return v; return "✨"; }
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function button(label, cls, onclick) { const b = el("button", "btn " + cls, label); b.onclick = () => onclick(b); return b; }
+  function priceNode(text, oldText, note) {
+    const p = el("div", "price");
+    if (oldText) p.appendChild(el("s", "", oldText));
+    p.appendChild(document.createTextNode(text));
+    if (note) p.appendChild(el("small", "", note));
+    return p;
+  }
+  function card(o) {
+    const c = el("article", "card" + (o.featured ? " featured" : ""));
+    if (o.badge) c.appendChild(el("span", "badge", o.badge));
+    if (o.emoji) c.appendChild(el("div", "tile", o.emoji));
+    c.appendChild(el("h3", "", o.title));
+    if (o.desc) c.appendChild(el("p", "desc", o.desc));
+    if (o.tag) c.appendChild(el("span", "tag", o.tag));
+    const foot = el("div", "foot");
+    foot.appendChild(o.price || el("span"));
+    foot.appendChild(o.action);
+    c.appendChild(foot);
+    return c;
+  }
+  function row(title, sub, action) {
+    const r = el("div", "row"), left = el("div"), t = el("strong", "", title);
     left.appendChild(t);
-    if (sub) left.appendChild(el("p", sub));
-    item.append(left, right);
-    return item;
+    if (sub) left.appendChild(el("small", "", sub));
+    r.append(left, action);
+    return r;
   }
 
-  async function callFn(name, body) {
-    const { data, error } = await sc.functions.invoke(name, { body });
-    if (error) {
-      let msg = "Something went wrong. Please try again.";
-      try { msg = (await error.context.json()).error || msg; } catch (_) {}
-      return { error: msg };
-    }
-    return { data };
-  }
-
-  // ---- Membership status ----
-  async function loadMembership() {
-    member = null; lapsed = null;
-    const b = $("banner");
-    b.hidden = true; b.className = "banner";
+  async function loadMember() {
+    member = null;
     if (!session) return;
-    const { data } = await sc.from("memberships")
-      .select("plan_name, status, expires_at").in("status", ["active", "expired"])
-      .order("expires_at", { ascending: false }).limit(1);
+    const { data } = await supabaseClient.from("memberships").select("plan_name, expires_at")
+      .in("status", ["active", "expired"]).not("expires_at", "is", null).order("expires_at", { ascending: false }).limit(1);
     const m = data && data[0];
     if (!m) return;
-    const exp = new Date(m.expires_at), now = new Date();
-    if (m.status === "active" && exp > now) member = m;
-    else if (now - exp < 3 * 86400000) lapsed = m;
-
-    if (member) {
-      const days = Math.ceil((exp - now) / 86400000);
-      b.hidden = false;
-      b.textContent = member.plan_name + " is active until " + fmtDate(member.expires_at) + "." +
-        (days <= 3 ? " It ends in " + days + " day" + (days === 1 ? "" : "s") + ". Renew below to keep access." : "");
-      if (days <= 3) b.classList.add("warn");
-    } else if (lapsed) {
-      b.hidden = false; b.classList.add("warn");
-      b.textContent = "Your VIP ended on " + fmtDate(lapsed.expires_at) +
-        ". Renew within 3 days to keep your membership history and access.";
-    }
+    const end = new Date(m.expires_at), now = new Date();
+    member = { plan: m.plan_name, end, active: end > now, grace: end <= now && new Date(end.getTime() + 3 * DAY) > now };
   }
 
-  // ---- Products ----
+  function renderMember() {
+    const v = $("vip-status");
+    if (member && member.active) {
+      const left = Math.ceil((member.end - new Date()) / DAY);
+      v.textContent = member.plan + " is active until " + fmtDate(member.end) + " (" + left + " day" + (left === 1 ? "" : "s") + " left).";
+      v.hidden = false;
+    } else if (member && member.grace) {
+      v.textContent = "Your VIP ended on " + fmtDate(member.end) + ". Renew within 3 days to keep your history and access.";
+      v.hidden = false;
+    } else { v.hidden = true; }
+  }
+
   async function loadProducts() {
-    const { data, error } = await sc.from("products")
-      .select("id, name, description, amount_kobo, member_access, member_discount_percent, members_only")
-      .order("created_at");
+    const { data, error } = await supabaseClient.from("products")
+      .select("id, name, description, amount_kobo, member_access, member_discount_percent, members_only").order("created_at");
     if (error) return say("Could not load products. Please refresh.", "error");
-
-    const shop = $("products"), mem = $("members-list");
-    shop.replaceChildren(); mem.replaceChildren();
-    let memberItems = 0, shopItems = 0;
-
+    const isVip = !!(member && member.active);
+    const box = $("products"), inc = $("included");
+    box.replaceChildren(); inc.replaceChildren();
+    let incCount = 0, count = 0;
     for (const p of data) {
-      names[p.id] = p.name;
-
-      if (p.members_only || (member && p.member_access === "free")) {
-        if (!member) continue; // not visible to non-members anyway
-        const btn = el("button", "Download");
-        btn.onclick = () => claim(p.id, btn);
-        mem.appendChild(row(p.name, p.description, btn, p.members_only ? "VIP only" : "Free for VIP"));
-        memberItems++;
-        continue;
+      productNames[p.id] = p.name;
+      const included = p.members_only || p.member_access === "free";
+      if (isVip && included) {
+        inc.appendChild(card({ emoji: icon(p.name), title: p.name, desc: p.description, tag: "Included with VIP",
+          action: button("Download", "navy", (b) => download({ product_id: p.id }, b)) }));
+        incCount++; continue;
       }
-
-      const right = el("div", "", "right");
-      const price = el("span", "", "price");
-      let tag = "";
-      if (member && p.member_access === "discount") {
-        price.appendChild(el("span", naira(p.amount_kobo), "was"));
-        price.appendChild(document.createTextNode(naira(vipPrice(p))));
-        tag = p.member_discount_percent + "% off for VIP";
-      } else {
-        price.textContent = naira(p.amount_kobo);
-        if (!member && p.member_access === "free") tag = "Free for VIP";
-        else if (!member && p.member_access === "discount") tag = "VIP price " + naira(vipPrice(p));
-      }
-      const btn = el("button", "Buy");
-      btn.onclick = () => buy(p.id, btn);
-      right.append(price, btn);
-      shop.appendChild(row(p.name, p.description, right, tag));
-      shopItems++;
+      if (p.members_only) continue;
+      let price;
+      if (isVip && p.member_access === "discount") {
+        const disc = Math.round(p.amount_kobo * (100 - p.member_discount_percent) / 100);
+        price = priceNode(naira(disc), naira(p.amount_kobo), "VIP price");
+      } else { price = priceNode(naira(p.amount_kobo)); }
+      box.appendChild(card({ emoji: icon(p.name), title: p.name, desc: p.description,
+        tag: !isVip && p.member_access === "free" ? "Free for VIP members" : "", price,
+        action: button("Buy now", "", (b) => buy(p.id, b)) }));
+      count++;
     }
-    if (!shopItems) shop.textContent = "No products yet.";
-    $("members-section").hidden = !member;
-    if (member && !memberItems) mem.textContent = "New member releases will appear here.";
+    if (!count) box.appendChild(el("p", "empty", isVip ? "Everything else is included in your VIP." : "No products yet."));
+    $("included-section").hidden = !incCount;
   }
 
-  // ---- Plans ----
   async function loadPlans() {
-    const { data, error } = await sc.from("membership_plans")
+    const { data, error } = await supabaseClient.from("membership_plans")
       .select("id, name, description, amount_kobo, duration_days").order("amount_kobo");
     if (error) return;
     const box = $("plans");
     box.replaceChildren();
-    if (!data.length) box.textContent = "No plans available yet.";
+    if (!data.length) box.appendChild(el("p", "empty", "No plans available yet."));
+    const best = Math.max(...data.map((p) => p.duration_days));
+    const label = member && (member.active || member.grace) ? "Renew" : "Join VIP";
     for (const p of data) {
-      const right = el("div", "", "right");
-      right.appendChild(el("span", naira(p.amount_kobo), "price"));
-      const btn = el("button", member || lapsed ? "Renew" : "Join");
-      btn.onclick = () => join(p.id, btn);
-      right.appendChild(btn);
-      box.appendChild(row(p.name, p.description, right));
+      const months = Math.max(1, Math.round(p.duration_days / 30));
+      const note = months > 1 ? "≈ " + naira(p.amount_kobo / months) + " / month" : p.duration_days + " days";
+      box.appendChild(card({ title: p.name, desc: p.description, featured: data.length > 1 && p.duration_days === best,
+        badge: data.length > 1 && p.duration_days === best ? "Best value" : "", price: priceNode(naira(p.amount_kobo), "", note),
+        action: button(label, "", (b) => joinPlan(p.id, b)) }));
     }
   }
 
-  // ---- Purchases ----
   async function loadOrders() {
-    const { data, error } = await sc.from("orders")
-      .select("id, product_id, amount_kobo, created_at").eq("status", "paid")
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabaseClient.from("orders").select("id, product_id, amount_kobo, created_at")
+      .eq("status", "paid").order("created_at", { ascending: false });
     if (error) return;
     $("orders-section").hidden = false;
     const box = $("orders");
     box.replaceChildren();
-    if (!data.length) box.textContent = "No purchases yet.";
+    if (!data.length) box.appendChild(el("p", "empty", "No purchases yet."));
     for (const o of data) {
-      const btn = el("button", "Download");
-      btn.onclick = () => download({ order_id: o.id }, btn);
-      box.appendChild(row(names[o.product_id] || "Product",
-        fmtDate(o.created_at) + " · " + naira(o.amount_kobo), btn));
+      box.appendChild(row(productNames[o.product_id] || "Product", fmtDate(o.created_at) + " · " + naira(o.amount_kobo),
+        button("Download", "navy", (b) => download({ order_id: o.id }, b))));
     }
   }
 
-  // ---- Actions ----
-  async function buy(id, btn) {
-    if (!session) { location.href = "auth.html"; return; }
+  async function buy(productId, btn) {
+    if (!session) { window.location.href = "auth.html"; return; }
     btn.disabled = true; say("Starting checkout…");
-    const { data, error } = await callFn("create-checkout", { product_id: id, ref: getRef() });
-    if (error || !data?.authorization_url) { btn.disabled = false; return say(error || "Could not start checkout. Try again.", "error"); }
-    location.href = data.authorization_url;
+    const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_id: productId, ref: currentRef() || undefined } });
+    if (error || !data?.authorization_url) { btn.disabled = false; return say(await reasonFrom(error, "Could not start checkout. Please try again."), "error"); }
+    window.location.href = data.authorization_url;
   }
 
-  async function join(id, btn) {
-    if (!session) { location.href = "auth.html"; return; }
+  async function joinPlan(planId, btn) {
+    if (!session) { window.location.href = "auth.html"; return; }
     btn.disabled = true; say("Starting checkout…");
-    const { data, error } = await callFn("create-membership-checkout", { plan_id: id, ref: getRef() });
-    if (error || !data?.authorization_url) { btn.disabled = false; return say(error || "Could not start checkout. Try again.", "error"); }
-    location.href = data.authorization_url;
+    const { data, error } = await supabaseClient.functions.invoke("create-membership-checkout", { body: { plan_id: planId, ref: currentRef() || undefined } });
+    if (error || !data?.authorization_url) { btn.disabled = false; return say(await reasonFrom(error, "Could not start checkout. Please try again."), "error"); }
+    window.location.href = data.authorization_url;
   }
 
   async function download(body, btn) {
-    btn.disabled = true; say("");
-    const { data, error } = await callFn("get-download", body);
+    btn.disabled = true;
+    const { data, error } = await supabaseClient.functions.invoke("get-download", { body });
     btn.disabled = false;
-    if (error || !data?.downloads?.length) return say(error || "Could not get your download. Try again.", "error");
+    if (error || !data?.downloads?.length) return say(await reasonFrom(error, "Could not get your download. Please try again."), "error");
     for (const f of data.downloads) window.open(f.url, "_blank"); // links expire in 2 minutes
   }
-  const claim = (productId, btn) => download({ product_id: productId }, btn);
 
-  // ---- Return from Paystack ----
-  async function confirmPayment(reference) {
-    say("Confirming your payment…");
-    for (let i = 0; i < 10; i++) {
-      const { data: order } = await sc.from("orders").select("status").eq("paystack_reference", reference).maybeSingle();
-      const { data: mem } = await sc.from("memberships").select("status").eq("paystack_reference", reference).maybeSingle();
-      if (order?.status === "paid" || mem?.status === "active") {
-        history.replaceState(null, "", "shop.html");
-        await render();
-        say(mem ? "Payment received. Your VIP membership is active." : "Payment received. Your download is ready below.", "ok");
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 2000));
-    }
-    say("We haven't received confirmation yet. Refresh in a minute. If you were charged, your purchase will appear here.", "error");
-  }
-
-  async function render() {
-    await loadMembership();
+  async function refresh() {
+    await loadMember(); renderMember();
     await Promise.all([loadProducts(), loadPlans()]);
     if (session) await loadOrders();
   }
 
+  async function confirmPayment(reference) {
+    say("Confirming your payment…");
+    for (let i = 0; i < 10; i++) {
+      const { data: order } = await supabaseClient.from("orders").select("status").eq("paystack_reference", reference).maybeSingle();
+      const { data: mem } = await supabaseClient.from("memberships").select("status").eq("paystack_reference", reference).maybeSingle();
+      if (order?.status === "paid" || mem?.status === "active") {
+        history.replaceState(null, "", "shop.html");
+        say(mem ? "Payment received. Your VIP membership is active." : "Payment received. Your download is ready below.", "ok");
+        return refresh();
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    say("We haven't received confirmation yet. Refresh in a minute. If you were charged, your purchase will appear below.", "error");
+  }
+
   (async () => {
     const params = new URLSearchParams(location.search);
-    const fromUrl = cleanRef(params.get("ref"));
-    if (fromUrl) setRef(fromUrl);
-    $("ref-input").value = getRef();
-    $("ref-input").addEventListener("input", (e) => setRef(cleanRef(e.target.value)));
-    $("signout").onclick = async () => { await sc.auth.signOut(); location.reload(); };
-
-    const { data } = await sc.auth.getSession();
+    const urlRef = cleanRef(params.get("ref"));
+    if (urlRef) saveRef(urlRef);
+    $("ref").value = storedRef();
+    $("ref").addEventListener("change", () => saveRef(currentRef()));
+    const { data } = await supabaseClient.auth.getSession();
     session = data.session;
-    if (session) { $("account-link").textContent = session.user.email; $("signout").hidden = false; }
-    await render();
+    if (session) $("account-link").textContent = session.user.email;
+    await refresh();
     const reference = params.get("reference");
     if (session && reference) await confirmPayment(reference);
   })();
