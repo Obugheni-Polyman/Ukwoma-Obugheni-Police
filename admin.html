@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | OPC Digital Income Hub</title>
+<style>
+  :root { --navy:#0a2342; --navy2:#12335f; --gold:#c9a227; --gold2:#ecd27a; --ink:#14213a; --muted:#667085; --bg:#f6f4ee; --line:#e7e2d4; --error:#b3261e; --ok:#0f6b46; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif; }
+  header { background:linear-gradient(160deg,var(--navy),#06172e); color:#fff; padding:18px 0; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 18px; }
+  header .wrap { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  h1 { font:700 1.15rem Georgia,serif; margin:0; } h1 span { color:var(--gold2); }
+  h2 { font:700 1.3rem Georgia,serif; margin:28px 0 10px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .btn { font:inherit; font-weight:700; border:0; cursor:pointer; border-radius:10px; padding:8px 14px; color:#1a1405; background:linear-gradient(180deg,var(--gold2),var(--gold)); }
+  .btn.navy { color:#fff; background:var(--navy2); } .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  #msg { margin:14px 0 0; padding:10px 14px; border-radius:10px; font-weight:600; } #msg:empty { display:none; }
+  #msg.error { background:#fdecea; color:var(--error); } #msg.ok { background:#e7f5ee; color:var(--ok); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:18px; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .stat b { display:block; font-size:1.3rem; } .stat span { color:var(--muted); font-size:.8rem; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+  .tabs button[aria-selected="true"] { background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#1a1405; border-color:transparent; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:14px; padding:4px 16px; margin-top:12px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; } .row small { display:block; color:var(--muted); }
+  .pill { font-size:.72rem; font-weight:700; text-transform:uppercase; border-radius:999px; padding:2px 9px; background:#eef1f6; }
+  .pill.paid, .pill.on { background:#e7f5ee; color:var(--ok); } .pill.pending { background:#fbf1cf; color:#7a5e00; }
+  .pill.failed, .pill.off, .pill.refunded { background:#fdecea; color:var(--error); }
+  .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  form.add { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; padding:14px 0; }
+  input, select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; width:100%; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>OPC <span>Admin</span></h1><div class="actions"><span class="muted" id="who" style="color:#cdd8ea"></span><button class="btn ghost" id="refresh" type="button">Refresh</button></div></div></header>
+<main class="wrap">
+  <p id="msg" role="status" aria-live="polite"></p>
+  <p id="gate" class="muted" hidden></p>
+  <div id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <h2>Expiring within 7 days</h2>
+    <div class="box" id="expiring"></div>
+    <div class="tabs" role="tablist">
+      <button class="btn ghost" data-tab="orders" aria-selected="true" type="button">Orders</button>
+      <button class="btn ghost" data-tab="members" aria-selected="false" type="button">VIP members</button>
+      <button class="btn ghost" data-tab="affiliates" aria-selected="false" type="button">Affiliates and payouts</button>
+    </div>
+    <section id="tab-orders"><div class="box" id="orders"></div></section>
+    <section id="tab-members" hidden><div class="box" id="members"></div></section>
+    <section id="tab-affiliates" hidden>
+      <p class="muted" style="margin-top:12px">Every Friday: pay each affiliate by bank transfer, then tap <b>Mark paid</b>. Balances under ₦5,000 roll over automatically.</p>
+      <div class="box" id="affiliates"></div>
+      <h2>Add an affiliate</h2>
+      <div class="box"><form class="add" id="add-form">
+        <input name="full_name" placeholder="Full name" required>
+        <input name="code" placeholder="Code, e.g. favourobugheni" required>
+        <input name="link_slug" placeholder="Link name, e.g. obugheni">
+        <input name="bank_name" placeholder="Bank name">
+        <input name="account_number" placeholder="Account number" inputmode="numeric">
+        <select name="commission_percent"><option value="15">15%</option><option value="20">20%</option></select>
+        <button class="btn" type="submit">Add affiliate</button>
+      </form></div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>
+  const supabaseClient = window.supabase.createClient(
+    "https://opilimyyghjmjenzhnqc.supabase.co",
+    "sb_publishable_0_IZvnT64IKOJA34NCQXuA_cigdNcEE"
+  );
+  const $ = (id) => document.getElementById(id);
+  const naira = (k) => "₦" + Math.round(k / 100).toLocaleString("en-NG");
+  const fmt = (d) => new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+  let data = null;
+
+  function say(t, k) { $("msg").textContent = t || ""; $("msg").className = k || ""; }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function pill(text, cls) { return el("span", "pill " + (cls || ""), text); }
+  function btn(label, cls, fn) { const b = el("button", "btn " + cls, label); b.type = "button"; b.onclick = () => fn(b); return b; }
+  function row(title, sub, ...right) {
+    const r = el("div", "row"), l = el("div"); l.appendChild(el("strong", "", title));
+    if (sub) l.appendChild(el("small", "", sub));
+    const a = el("div", "actions"); a.append(...right); r.append(l, a); return r;
+  }
+  function fill(id, rows, empty) { const b = $(id); b.replaceChildren(...(rows.length ? rows : [el("p", "muted", empty)])); }
+
+  async function api(action, extra) {
+    const { data: d, error } = await supabaseClient.functions.invoke("admin-api", { body: { action, ...(extra || {}) } });
+    if (error) {
+      let m = "Request failed. Please try again.";
+      try { m = (await error.context.json()).error || m; } catch (_) {}
+      const e = new Error(m); e.status = error.context && error.context.status; throw e;
+    }
+    return d;
+  }
+
+  function render() {
+    const s = data.stats;
+    $("stats").replaceChildren(...[["Total revenue", naira(s.revenue_kobo)], ["Last 30 days", naira(s.last30_kobo)],
+      ["Paid orders", s.paid_orders], ["Active VIPs", s.active_members], ["Owed to affiliates", naira(s.owed_kobo)]]
+      .map(([label, value]) => { const c = el("div", "stat"); c.append(el("b", "", String(value)), el("span", "", label)); return c; }));
+
+    fill("expiring", data.expiring.map((m) => row(m.email, m.plan + " · ends " + fmt(m.expires_at), pill(m.days_left + " day" + (m.days_left === 1 ? "" : "s") + " left", "pending"))), "No VIP memberships ending this week.");
+    fill("orders", data.orders.map((o) => row(o.product, o.email + " · " + fmt(o.created_at) + (o.ref ? " · ref " + o.ref : ""), el("strong", "", naira(o.amount_kobo)), pill(o.status, o.status))), "No orders yet.");
+    fill("members", data.members.map((m) => row(m.email, m.plan + " · member since " + fmt(m.member_since || m.created_at) + " · " + (m.active ? "ends " : "ended ") + fmt(m.expires_at), pill(m.active ? "active" : "expired", m.active ? "on" : "off"))), "No VIP members yet.");
+
+    fill("affiliates", data.affiliates.map((a) => {
+      const rate = el("select"); [15, 20].forEach((v) => { const o = el("option", "", v + "%"); o.value = v; if (v === a.commission_percent) o.selected = true; rate.appendChild(o); });
+      rate.onchange = () => act("update_affiliate", { id: a.id, commission_percent: rate.value });
+      const bank = (a.bank_name || "No bank") + " · " + (a.account_number || "No account number");
+      const canPay = a.owed_kobo >= 500000;
+      return row(a.full_name + " (" + a.code + ")", "Link: ?ref=" + a.link_slug + " · " + bank,
+        el("strong", "", naira(a.owed_kobo) + " owed"), rate,
+        btn("Mark paid", "", () => payout(a)), btn(a.is_active ? "Pause" : "Activate", "ghost", () => act("update_affiliate", { id: a.id, is_active: !a.is_active })));
+    }), "No affiliates yet.");
+    document.querySelectorAll("#affiliates .row").forEach((r, i) => { r.querySelector(".btn:not(.ghost)").disabled = data.affiliates[i].owed_kobo < 500000; });
+  }
+
+  async function load() {
+    try { data = await api("overview"); $("gate").hidden = true; $("app").hidden = false; render(); }
+    catch (e) { $("app").hidden = true; $("gate").hidden = false;
+      $("gate").textContent = e.status === 403 ? "This page is for the site owner only." : e.message; }
+  }
+  async function act(action, extra) {
+    try { const r = await api(action, extra); say(r.message || "Done.", "ok"); await load(); } catch (e) { say(e.message, "error"); }
+  }
+  function payout(a) {
+    if (!confirm("Record a payout of " + naira(a.owed_kobo) + " to " + a.full_name + "? Do this only after you have sent the bank transfer.")) return;
+    act("mark_paid", { code: a.code });
+  }
+
+  document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    ["orders", "members", "affiliates"].forEach((t) => $("tab-" + t).hidden = t !== b.dataset.tab);
+  });
+  $("refresh").onclick = load;
+  $("add-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    await act("add_affiliate", f); e.target.reset();
+  };
+
+  (async () => {
+    const { data: s } = await supabaseClient.auth.getSession();
+    if (!s.session) {
+      $("gate").hidden = false;
+      $("gate").replaceChildren(document.createTextNode("Please "), Object.assign(el("a", "", "sign in"), { href: "auth.html" }), document.createTextNode(" with the owner account first."));
+      return;
+    }
+    $("who").textContent = s.session.user.email;
+    load();
+  })();
+</script>
+</body>
+</html>
