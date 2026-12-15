@@ -5,3 +5,4 @@ if(c==='granted'||c==='denied')ap(c);else b.hidden=false;
 document.getElementById('cookie-accept').onclick=function(){sv('granted')};
 document.getElementById('cookie-decline').onclick=function(){sv('denied')};
 document.getElementById('cookie-settings').onclick=function(){b.hidden=false};})();
+try{var r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('opc_ref',r.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40));}catch(e){}
