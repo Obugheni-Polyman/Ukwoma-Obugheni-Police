@@ -15,13 +15,3 @@ header{background:radial-gradient(900px 400px at 85% -10%,rgba(236,210,122,.28),
 .stat{border-radius:16px}
 footer{background:linear-gradient(160deg,#0a2342,#06172e);border-top:3px solid var(--g)}
 .fg h4{color:var(--gold2);font-family:var(--serif)}
-
-/* Booking form pop-up */
-#book-popup .box{max-width:520px}
-#book-popup label{display:block;font-weight:600;color:var(--n);margin-top:6px;font-size:.92rem}
-#book-popup input,#book-popup textarea{margin:6px 0 8px;border-radius:12px;border-color:var(--line2)}
-#book-popup select{width:100%;padding:14px;margin:6px 0 8px;border:1px solid #767676;border-radius:12px;border-color:var(--line2);font-size:1rem;font-family:inherit;background:#fff}
-#book-popup .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-@media(max-width:480px){#book-popup .row2{grid-template-columns:1fr}}
-#book-popup .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-#book-status{margin:10px 0;font-weight:600}
