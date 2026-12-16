@@ -205,4 +205,5 @@ $('f').addEventListener('submit',e=>{e.preventDefault();const err=$('err');err.t
 try{const p=JSON.parse(localStorage.getItem(PK)||'null');if(p&&p.payment_reference){$('pending').hidden=false;$('pref').textContent=p.payment_reference;
  $('resend').onclick=async()=>{$('resend').disabled=true;try{await send(p);try{localStorage.removeItem(PK)}catch(e){}$('pending').hidden=true;$('f').hidden=true;$('done').hidden=false;$('dref').textContent=p.payment_reference;$('dtxt').textContent=(p.session_type||'')+'. Token paid: '+N(p.token_paid)+'.';$('dwa').href='https://wa.me/'+CFG.wa+'?text='+encodeURIComponent('Hello, I booked a consultation. Reference '+p.payment_reference+'.')}catch(e){$('resend').disabled=false;alert('Still could not send. Please message us on WhatsApp with your reference.')}}}}catch(e){}
 </script>
+ <link rel="stylesheet" href="/consult-premium.css">
 </body></html>
