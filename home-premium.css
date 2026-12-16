@@ -1,0 +1,17 @@
+/* Premium layer for the home page (navy and gold) */
+:root{--gold2:#ecd27a;--serif:Georgia,"Times New Roman",serif;--line2:#e7e2d4}
+h1,h2,h3,.brand{font-family:var(--serif)}
+nav{background:linear-gradient(160deg,#0a2342,#06172e);border-bottom:3px solid var(--g)}
+header{background:radial-gradient(900px 400px at 85% -10%,rgba(236,210,122,.28),transparent 60%),linear-gradient(160deg,#0a2342,#12335f)}
+.btn{background:linear-gradient(180deg,var(--gold2),var(--g));border-radius:12px;box-shadow:0 8px 16px -10px rgba(201,162,39,.95)}
+.btn:hover{background:linear-gradient(180deg,var(--gold2),var(--g));filter:brightness(1.06)}
+.btn.alt{background:#fff;color:var(--n);border:2px solid var(--n);box-shadow:none}
+.btn.wa{background:linear-gradient(180deg,#3ddc84,#25D366);color:#000}
+.btn.cancel{background:#ddd;color:#000;box-shadow:none}
+.s-support .btn{background:var(--n);color:#fff}
+.card,.row,.cc,.plan,.need,.bank,.tool{border-radius:18px;border-color:var(--line2);box-shadow:0 1px 2px rgba(10,35,66,.05),0 16px 32px -22px rgba(10,35,66,.4)}
+.badge{background:var(--n);color:var(--gold2);border:1px solid var(--g)}
+.chip{background:#faf6e8;color:#4a3d0a}
+.stat{border-radius:16px}
+footer{background:linear-gradient(160deg,#0a2342,#06172e);border-top:3px solid var(--g)}
+.fg h4{color:var(--gold2);font-family:var(--serif)}
