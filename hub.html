@@ -176,4 +176,5 @@ try{const p=JSON.parse(localStorage.getItem(PK)||'null');if(p&&p.payment_referen
  let c=null;try{c=localStorage.getItem(CK)}catch(e){}if(c!=='granted'&&c!=='denied')$('cookie').hidden=false;
  $('cookie-accept').onclick=()=>sv('granted');$('cookie-decline').onclick=()=>sv('denied')})();
 </script>
+ <script src="/hub-fix.js" defer></script>
 </body></html>
