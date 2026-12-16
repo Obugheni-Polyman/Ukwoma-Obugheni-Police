@@ -6,3 +6,4 @@ document.getElementById('cookie-accept').onclick=function(){sv('granted')};
 document.getElementById('cookie-decline').onclick=function(){sv('denied')};
 document.getElementById('cookie-settings').onclick=function(){b.hidden=false};})();
 try{var r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('opc_ref',r.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40));}catch(e){}
+(function(){var s=document.createElement('script');s.src='/booking.js';s.defer=true;document.head.appendChild(s);})();
