@@ -35,6 +35,9 @@
   .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   form.add { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; padding:14px 0; }
   input, select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; width:100%; }
+  .pill.manual { background:#e3eefb; color:#174a8b; }
+  #linkbox { padding:14px 16px; }
+  #linkbox small { word-break:break-all; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -42,15 +45,18 @@
 <header><div class="wrap"><h1>OPC <span>Admin</span></h1><div class="actions"><span class="muted" id="who" style="color:#cdd8ea"></span><button class="btn ghost" id="refresh" type="button">Refresh</button><button class="btn ghost" id="signout" type="button">Sign out</button></div></div></header>
 <main class="wrap">
   <p id="msg" role="status" aria-live="polite"></p>
+  <div class="box" id="linkbox" hidden></div>
   <p id="gate" class="muted" hidden></p>
   <div id="app" hidden>
     <div class="stats" id="stats"></div>
     <h2>Expiring within 7 days</h2>
     <div class="box" id="expiring"></div>
+    <input id="q" placeholder="Search orders and members by email or product" style="margin-top:18px">
     <div class="tabs" role="tablist">
       <button class="btn ghost" data-tab="orders" aria-selected="true" type="button">Orders</button>
       <button class="btn ghost" data-tab="members" aria-selected="false" type="button">VIP members</button>
       <button class="btn ghost" data-tab="affiliates" aria-selected="false" type="button">Affiliates and payouts</button>
+      <button class="btn ghost" data-tab="sale" aria-selected="false" type="button">Record a sale</button>
     </div>
     <section id="tab-orders"><div class="box" id="orders"></div></section>
     <section id="tab-members" hidden><div class="box" id="members"></div></section>
@@ -66,6 +72,18 @@
         <input name="account_number" placeholder="Account number" inputmode="numeric">
         <select name="commission_percent"><option value="15">15%</option><option value="20">20%</option></select>
         <button class="btn" type="submit">Add affiliate</button>
+      </form></div>
+    </section>
+    <section id="tab-sale" hidden>
+      <p class="muted" style="margin-top:12px">For customers who paid by bank transfer. The customer must already have an account (they sign up on the sign-in page). Record the sale only after the money has reached your account.</p>
+      <div class="box"><form class="add" id="sale-form">
+        <input name="email" type="email" placeholder="Customer's account email" required>
+        <select id="sale-kind"><option value="product">Product</option><option value="vip">VIP membership</option></select>
+        <select id="sale-item"></select>
+        <input id="sale-amount" type="number" min="1" step="1" placeholder="Amount paid (₦)" required>
+        <input name="reference" placeholder="Bank transfer reference (optional)">
+        <input name="ref" placeholder="Referral code (optional)">
+        <button class="btn" type="submit">Record sale</button>
       </form></div>
     </section>
   </div>
@@ -110,8 +128,21 @@
       .map(([label, value]) => { const c = el("div", "stat"); c.append(el("b", "", String(value)), el("span", "", label)); return c; }));
 
     fill("expiring", data.expiring.map((m) => row(m.email, m.plan + " · ends " + fmt(m.expires_at), pill(m.days_left + " day" + (m.days_left === 1 ? "" : "s") + " left", "pending"))), "No VIP memberships ending this week.");
-    fill("orders", data.orders.map((o) => row(o.product, o.email + " · " + fmt(o.created_at) + (o.ref ? " · ref " + o.ref : ""), el("strong", "", naira(o.amount_kobo)), pill(o.status, o.status))), "No orders yet.");
-    fill("members", data.members.map((m) => row(m.email, m.plan + " · member since " + fmt(m.member_since || m.created_at) + " · " + (m.active ? "ends " : "ended ") + fmt(m.expires_at), pill(m.active ? "active" : "expired", m.active ? "on" : "off"))), "No VIP members yet.");
+    const q = ($("q").value || "").trim().toLowerCase();
+    const hit = (t) => !q || t.toLowerCase().includes(q);
+    fill("orders", data.orders.filter((o) => hit(o.email + " " + o.product)).map((o) => {
+      const right = [el("strong", "", naira(o.amount_kobo)), pill(o.status, o.status)];
+      if (o.manual) right.push(pill("manual", "manual"));
+      if (o.status === "paid") right.push(btn("Links", "ghost", () => links(o)), btn("Refund", "ghost", () => refund("refund_order", o.id, o.product + " for " + o.email)));
+      return row(o.product, o.email + " · " + fmt(o.created_at) + (o.ref ? " · ref " + o.ref : ""), ...right);
+    }), "No orders match.");
+    fill("members", data.members.filter((m) => hit(m.email + " " + m.plan)).map((m) => {
+      const right = [pill(m.active ? "active" : "expired", m.active ? "on" : "off")];
+      if (m.manual) right.push(pill("manual", "manual"));
+      if (m.active) right.push(btn("Refund", "ghost", () => refund("refund_membership", m.id, m.plan + " for " + m.email)));
+      return row(m.email, m.plan + " · member since " + fmt(m.member_since || m.created_at) + " · " + (m.active ? "ends " : "ended ") + fmt(m.expires_at), ...right);
+    }), "No VIP members match.");
+    fillSale();
 
     fill("affiliates", data.affiliates.map((a) => {
       const rate = el("select"); [15, 20].forEach((v) => { const o = el("option", "", v + "%"); o.value = v; if (v === a.commission_percent) o.selected = true; rate.appendChild(o); });
@@ -137,12 +168,49 @@
     if (!confirm("Record a payout of " + naira(a.owed_kobo) + " to " + a.full_name + "? Do this only after you have sent the bank transfer.")) return;
     act("mark_paid", { code: a.code });
   }
+  function refund(action, id, label) {
+    if (!confirm("Mark " + label + " as refunded? This only records it here. Send the money back from Paystack or your bank yourself.")) return;
+    act(action, { id });
+  }
+  async function links(o) {
+    try {
+      const r = await api("download_links", { id: o.id });
+      const box = $("linkbox");
+      box.replaceChildren(el("strong", "", "Download links for " + o.product + " (" + o.email + "), valid for 24 hours"));
+      r.links.forEach((l) => box.appendChild(row(l.name, l.url.slice(0, 60) + "…",
+        btn("Copy link", "ghost", (b) => { navigator.clipboard.writeText(l.url).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Open it instead"; }); }),
+        btn("Open", "ghost", () => window.open(l.url, "_blank")))));
+      box.hidden = false;
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (e) { say(e.message, "error"); }
+  }
+  function saleItems() { return (($("sale-kind").value === "vip" ? data.plans : data.products) || []); }
+  function setSaleAmount() {
+    const it = saleItems().find((i) => i.id === $("sale-item").value);
+    if (it) $("sale-amount").value = Math.round(it.amount_kobo / 100);
+  }
+  function fillSale() {
+    const sel = $("sale-item"), keep = sel.value, items = saleItems();
+    sel.replaceChildren(...items.map((i) => { const o = el("option", "", i.name + " (" + naira(i.amount_kobo) + ")"); o.value = i.id; return o; }));
+    if (items.some((i) => i.id === keep)) sel.value = keep;
+    setSaleAmount();
+  }
 
   document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    ["orders", "members", "affiliates"].forEach((t) => $("tab-" + t).hidden = t !== b.dataset.tab);
+    ["orders", "members", "affiliates", "sale"].forEach((t) => $("tab-" + t).hidden = t !== b.dataset.tab);
   });
   $("refresh").onclick = load;
+  $("q").oninput = () => { if (data) render(); };
+  $("sale-kind").onchange = fillSale;
+  $("sale-item").onchange = setSaleAmount;
+  $("sale-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, amount = Number($("sale-amount").value);
+    if (!confirm("Record this sale for " + f.email.value + " at ₦" + amount.toLocaleString("en-NG") + "? Only do this after the money has reached your bank account.")) return;
+    await act("record_sale", { email: f.email.value, kind: $("sale-kind").value, item_id: $("sale-item").value, amount_naira: amount, reference: f.reference.value, ref: f.ref.value });
+    f.email.value = ""; f.reference.value = ""; f.ref.value = "";
+  };
   $("signout").onclick = async () => { await supabaseClient.auth.signOut(); window.location.href = "shop.html"; };
   $("add-form").onsubmit = async (e) => {
     e.preventDefault();
