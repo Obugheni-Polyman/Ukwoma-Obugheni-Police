@@ -86,7 +86,7 @@
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const NEXT = ["shop.html", "admin.html"].includes(params.get("next")) ? params.get("next") : "shop.html";
+  const NEXT = ["shop.html", "admin.html", "affiliate.html"].includes(params.get("next")) ? params.get("next") : "shop.html";
   let mode = "signin";
 
   function say(text, kind) {
