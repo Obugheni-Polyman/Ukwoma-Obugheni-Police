@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account | OPC Digital Income Hub</title>
+<meta name="claude:search" content="A sign in and account page for a digital products store. Visitors can create an account, sign in, sign out, and reset a forgotten password. Plain light layout with a single centered form and tabs. Similar to a standard login or sign up page.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0a2342; --navy2:#12335f; --gold:#c9a227; --gold2:#ecd27a; --ink:#14213a; --muted:#667085; --line:#e7e2d4; --error:#b3261e; --ok:#0f6b46; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; color:var(--ink);
+    background:radial-gradient(900px 420px at 80% -10%,#24558f 0%,transparent 60%),linear-gradient(160deg,var(--navy),#06172e);
+    font:16px/1.55 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; }
+  main { width:100%; max-width:420px; background:#fff; border-radius:20px; padding:32px 28px; box-shadow:0 30px 60px -30px rgba(0,0,0,.65); }
+  h1 { font:700 1.5rem "Playfair Display",Georgia,serif; margin:0; }
+  h1::after { content:""; display:block; width:44px; height:3px; border-radius:3px; background:var(--gold); margin-top:10px; }
+  .sub { color:var(--muted); margin:12px 0 22px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+  .tabs button { flex:1; padding:10px; background:none; border:0; border-bottom:3px solid transparent; font:inherit; color:var(--muted); cursor:pointer; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--gold); font-weight:700; }
+  label { display:block; font-size:.85rem; font-weight:600; margin:14px 0 5px; }
+  input { width:100%; padding:11px 13px; font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:12px; }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .primary { width:100%; margin-top:22px; padding:13px; font:inherit; font-weight:700; color:#1a1405; border:0; border-radius:12px; cursor:pointer;
+    background:linear-gradient(180deg,var(--gold2),var(--gold)); box-shadow:0 8px 18px -10px rgba(201,162,39,.95); }
+  .primary:disabled { opacity:.6; cursor:wait; }
+  .link { background:none; border:0; padding:0; font:inherit; color:var(--navy2); text-decoration:underline; cursor:pointer; }
+  #message { min-height:1.5em; margin:16px 0 0; font-size:.95rem; }
+  #message.error { color:var(--error); } #message.ok { color:var(--ok); }
+  [hidden] { display:none !important; }
+  .account p { margin:0 0 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OPC Digital Income Hub</h1>
+  <p class="sub" id="sub">Sign in to see your purchases and downloads.</p>
+
+  <!-- Signed-out view -->
+  <section id="auth-view">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-signin" aria-selected="true">Sign in</button>
+      <button role="tab" id="tab-signup" aria-selected="false">Create account</button>
+    </div>
+
+    <form id="auth-form" novalidate>
+      <div id="name-field" hidden>
+        <label for="full_name">Full name</label>
+        <input id="full_name" autocomplete="name">
+      </div>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" minlength="8" required>
+      <button class="primary" id="submit" type="submit">Sign in</button>
+    </form>
+    <p style="margin-top:16px"><button class="link" id="forgot" type="button">Forgot your password?</button></p>
+  </section>
+
+  <!-- Signed-in view -->
+  <section id="account-view" class="account" hidden>
+    <p>Signed in as <strong id="user-email"></strong></p>
+    <button class="primary" id="signout" type="button" style="margin-top:0">Sign out</button>
+  </section>
+
+  <!-- Password reset view (shown after clicking the emailed reset link) -->
+  <section id="recovery-view" hidden>
+    <form id="recovery-form" novalidate>
+      <label for="new_password">New password</label>
+      <input id="new_password" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="primary" id="save-password" type="submit">Save new password</button>
+    </form>
+  </section>
+
+  <p id="message" role="status" aria-live="polite"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script>
+  const SUPABASE_URL = "https://opilimyyghjmjenzhnqc.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_0_IZvnT64IKOJA34NCQXuA_cigdNcEE"; // publishable key only, never the secret/service_role key
+
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const NEXT = ["shop.html", "admin.html", "affiliate.html"].includes(params.get("next")) ? params.get("next") : "shop.html";
+  let mode = "signin";
+
+  function say(text, kind) {
+    const m = $("message");
+    m.textContent = text || "";
+    m.className = kind || "";
+  }
+
+  function setMode(next) {
+    mode = next;
+    const signup = mode === "signup";
+    $("tab-signin").setAttribute("aria-selected", String(!signup));
+    $("tab-signup").setAttribute("aria-selected", String(signup));
+    $("name-field").hidden = !signup;
+    $("submit").textContent = signup ? "Create account" : "Sign in";
+    $("password").autocomplete = signup ? "new-password" : "current-password";
+    say("");
+  }
+
+  function showSession(session) {
+    if (session) { window.location.replace(NEXT); return; } // signed in: go straight to the shop
+    $("auth-view").hidden = false;
+    $("account-view").hidden = true;
+    $("sub").textContent = "Sign in to see your purchases and downloads.";
+  }
+
+  $("tab-signin").onclick = () => setMode("signin");
+  $("tab-signup").onclick = () => setMode("signup");
+
+  $("auth-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    if (!email || password.length < 8) {
+      return say("Enter your email and a password of at least 8 characters.", "error");
+    }
+
+    $("submit").disabled = true;
+    say("");
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: $("full_name").value.trim() } }
+        });
+        if (error) throw error;
+        // With email confirmation on, there is no session until the link is clicked.
+        if (!data.session) say("Account created. Check your email to confirm it, then sign in.", "ok");
+      } else {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (err) {
+      say(err.message || "Something went wrong. Try again.", "error");
+    } finally {
+      $("submit").disabled = false;
+    }
+  });
+
+  $("forgot").onclick = async () => {
+    const email = $("email").value.trim();
+    if (!email) return say("Enter your email above, then select Forgot your password.", "error");
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.href
+    });
+    if (error) return say(error.message, "error");
+    say("If that email has an account, a reset link is on its way.", "ok");
+  };
+
+  $("signout").onclick = async () => {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) say(error.message, "error");
+  };
+
+  let recovering = /type=recovery/.test(location.hash); // reset-password links must not redirect
+
+  function showRecovery() {
+    recovering = true;
+    $("auth-view").hidden = true;
+    $("account-view").hidden = true;
+    $("recovery-view").hidden = false;
+    $("sub").textContent = "Choose a new password";
+  }
+
+  $("recovery-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = $("new_password").value;
+    if (password.length < 8) return say("Use at least 8 characters.", "error");
+
+    $("save-password").disabled = true;
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    $("save-password").disabled = false;
+    if (error) return say(error.message, "error");
+
+    recovering = false;
+    $("recovery-view").hidden = true;
+    const { data } = await supabaseClient.auth.getSession();
+    showSession(data.session);
+    say("Password updated.", "ok");
+  });
+
+  // Keeps the page in sync on load, sign in, sign out and token refresh.
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") return showRecovery();
+    if (!recovering) showSession(session);
+  });
+  supabaseClient.auth.getSession().then(({ data }) => {
+    if (recovering) showRecovery(); else showSession(data.session);
+  });
+</script>
+</body>
+</html>
