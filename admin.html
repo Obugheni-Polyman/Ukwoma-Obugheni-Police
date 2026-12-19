@@ -57,6 +57,7 @@
       <button class="btn ghost" data-tab="members" aria-selected="false" type="button">VIP members</button>
       <button class="btn ghost" data-tab="affiliates" aria-selected="false" type="button">Affiliates and payouts</button>
       <button class="btn ghost" data-tab="sale" aria-selected="false" type="button">Record a sale</button>
+      <button class="btn ghost" data-tab="codes" aria-selected="false" type="button">Discount codes</button>
     </div>
     <section id="tab-orders"><div class="box" id="orders"></div></section>
     <section id="tab-members" hidden><div class="box" id="members"></div></section>
@@ -85,6 +86,20 @@
         <input name="ref" placeholder="Referral code (optional)">
         <button class="btn" type="submit">Record sale</button>
       </form></div>
+    </section>
+    <section id="tab-codes" hidden>
+      <p class="muted" style="margin-top:12px">Create a code to promote a product or VIP. Percentages go up to 90%. For a fixed amount, enter naira. Each customer can use a code once, and the single best price wins (a code never stacks on the VIP price). Leave the end date and limit empty for no limit.</p>
+      <div class="box"><form class="add" id="code-form">
+        <input name="code" placeholder="Code, e.g. NEWYEAR20" maxlength="30" required>
+        <select name="kind"><option value="percent">Percent off</option><option value="fixed">Fixed ₦ off</option></select>
+        <input name="value" type="number" min="1" step="1" placeholder="Amount (% or ₦)" required>
+        <select name="applies_to"><option value="all">Products and VIP</option><option value="products">Products only</option><option value="vip">VIP plans only</option></select>
+        <input name="expires" type="date" title="Last day the code works (optional)">
+        <input name="max_uses" type="number" min="1" step="1" placeholder="Max uses (optional)">
+        <button class="btn" type="submit">Create code</button>
+      </form></div>
+      <h2>Your codes</h2>
+      <div class="box" id="codes"></div>
     </section>
   </div>
 </main>
@@ -121,6 +136,23 @@
     return d;
   }
 
+  function renderCodes() {
+    fill("codes", (data.codes || []).map((c) => {
+      const what = c.kind === "percent" ? c.value + "% off" : naira(c.value) + " off";
+      const where = c.applies_to === "all" ? "products and VIP" : c.applies_to === "vip" ? "VIP plans only" : "products only";
+      const limit = c.max_uses ? c.uses + " of " + c.max_uses + " used" : c.uses + " used";
+      const ends = c.expires_at ? "ends " + fmt(c.expires_at) : "no end date";
+      const url = location.origin + "/shop.html?code=" + c.code;
+      return row(c.code.toUpperCase(), what + " · " + where + " · " + limit + " · " + ends + " · given away " + naira(c.discount_kobo || 0),
+        pill(c.is_active ? "on" : "off", c.is_active ? "on" : "off"),
+        btn("Copy link", "ghost", () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => say("Link copied. Customers who open it get the code applied.", "ok"), () => say("Could not copy the link.", "error"));
+          else say("Could not copy the link.", "error");
+        }),
+        btn(c.is_active ? "Switch off" : "Switch on", "ghost", () => act("toggle_code", { id: c.id, is_active: !c.is_active })));
+    }), "No codes yet.");
+  }
+
   function render() {
     const s = data.stats;
     $("stats").replaceChildren(...[["Total revenue", naira(s.revenue_kobo)], ["Last 30 days", naira(s.last30_kobo)],
@@ -143,6 +175,7 @@
       return row(m.email, m.plan + " · member since " + fmt(m.member_since || m.created_at) + " · " + (m.active ? "ends " : "ended ") + fmt(m.expires_at), ...right);
     }), "No VIP members match.");
     fillSale();
+    renderCodes();
 
     fill("affiliates", data.affiliates.map((a) => {
       const rate = el("select"); [15, 20].forEach((v) => { const o = el("option", "", v + "%"); o.value = v; if (v === a.commission_percent) o.selected = true; rate.appendChild(o); });
@@ -198,7 +231,7 @@
 
   document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    ["orders", "members", "affiliates", "sale"].forEach((t) => $("tab-" + t).hidden = t !== b.dataset.tab);
+    ["orders", "members", "affiliates", "sale", "codes"].forEach((t) => $("tab-" + t).hidden = t !== b.dataset.tab);
   });
   $("refresh").onclick = load;
   $("q").oninput = () => { if (data) render(); };
@@ -212,6 +245,11 @@
     f.email.value = ""; f.reference.value = ""; f.ref.value = "";
   };
   $("signout").onclick = async () => { await supabaseClient.auth.signOut(); window.location.href = "shop.html"; };
+  $("code-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    await act("add_code", f); e.target.reset();
+  };
   $("add-form").onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
