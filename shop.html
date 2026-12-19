@@ -51,6 +51,10 @@
   .sub { color:var(--muted); margin:8px 0 0; max-width:560px; font-size:.95rem; }
   .ref { color:var(--muted); font-size:.85rem; }
   .ref input { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; width:190px; margin-left:6px; }
+  .codebox { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .codebox input { width:150px; margin-left:6px; text-transform:uppercase; }
+  .btn.small { padding:7px 14px; font-size:.85rem; }
+  #dc-msg { font-size:.85rem; font-weight:600; } #dc-msg.good { color:var(--ok); } #dc-msg.bad { color:var(--error); }
 
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px; }
   .card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px;
@@ -118,6 +122,7 @@
     <div class="section-head">
       <div><h2>Products</h2></div>
       <label class="ref" for="ref">Referral code (optional)<input id="ref" autocomplete="off" placeholder="e.g. favourobugheni"></label>
+      <div class="ref codebox"><label for="dc">Discount code<input id="dc" autocomplete="off" placeholder="e.g. NEWYEAR20"></label><button class="btn navy small" id="dc-apply" type="button">Apply</button><span id="dc-msg" role="status" aria-live="polite"></span></div>
     </div>
     <div class="grid" id="products"></div>
   </section>
@@ -195,6 +200,31 @@
     return r;
   }
 
+  // ----- Discount codes (display only: the server decides the real price) -----
+  let codeInfo = null;
+  const MIN_KOBO = 10000;
+  function codePrice(base, scope) {
+    if (!codeInfo || (codeInfo.applies_to !== "all" && codeInfo.applies_to !== scope)) return null;
+    const p = codeInfo.kind === "percent" ? base - Math.round(base * codeInfo.value / 100) : base - codeInfo.value;
+    return Math.max(MIN_KOBO, p);
+  }
+  function planPrice(p, note) {
+    const cp = codePrice(p.amount_kobo, "vip");
+    if (cp !== null && cp < p.amount_kobo) return priceNode(naira(cp), naira(p.amount_kobo), note + " · code " + codeInfo.code);
+    return priceNode(naira(p.amount_kobo), "", note);
+  }
+  async function applyDiscount() {
+    const msg = $("dc-msg"), raw = $("dc").value.trim();
+    codeInfo = null; msg.textContent = ""; msg.className = "";
+    if (raw && !session) { msg.textContent = "Sign in first, then apply your code."; msg.className = "bad"; return; }
+    if (raw) {
+      const { data, error } = await supabaseClient.functions.invoke("check-code", { body: { code: raw } });
+      if (error || !data || !data.valid) { msg.textContent = await reasonFrom(error, "That code is not valid."); msg.className = "bad"; }
+      else { codeInfo = data; msg.textContent = "Code " + data.code + " applied: " + data.label + "."; msg.className = "good"; }
+    }
+    await Promise.all([loadProducts(), loadPlans()]);
+  }
+
   async function loadMember() {
     member = null;
     if (!session) return;
@@ -235,11 +265,13 @@
         incCount++; continue;
       }
       if (p.members_only) continue;
-      let price;
-      if (isVip && p.member_access === "discount") {
-        const disc = Math.round(p.amount_kobo * (100 - p.member_discount_percent) / 100);
-        price = priceNode(naira(disc), naira(p.amount_kobo), "VIP price");
-      } else { price = priceNode(naira(p.amount_kobo)); }
+      const base = p.amount_kobo;
+      const memberP = isVip && p.member_access === "discount" ? Math.round(base * (100 - p.member_discount_percent) / 100) : null;
+      const cp = codePrice(base, "products");
+      let final = base, why = "";
+      if (memberP !== null && memberP < final) { final = memberP; why = "VIP price"; }
+      if (cp !== null && cp < final) { final = cp; why = "Code " + codeInfo.code; }
+      const price = final < base ? priceNode(naira(final), naira(base), why) : priceNode(naira(base));
       box.appendChild(card({ emoji: icon(p.name), title: p.name, desc: p.description,
         tag: !isVip && p.member_access === "free" ? "Free for VIP members" : "", price,
         action: button("Buy now", "", (b) => buy(p.id, b)) }));
@@ -262,7 +294,7 @@
       const months = Math.max(1, Math.round(p.duration_days / 30));
       const note = months > 1 ? "≈ " + naira(p.amount_kobo / months) + " / month" : p.duration_days + " days";
       box.appendChild(card({ title: p.name, desc: p.description, featured: data.length > 1 && p.duration_days === best,
-        badge: data.length > 1 && p.duration_days === best ? "Best value" : "", price: priceNode(naira(p.amount_kobo), "", note),
+        badge: data.length > 1 && p.duration_days === best ? "Best value" : "", price: planPrice(p, note),
         action: button(label, "", (b) => joinPlan(p.id, b)) }));
     }
   }
@@ -284,7 +316,7 @@
   async function buy(productId, btn) {
     if (!session) { window.location.href = "auth.html"; return; }
     btn.disabled = true; say("Starting checkout…");
-    const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_id: productId, ref: currentRef() || undefined } });
+    const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_id: productId, ref: currentRef() || undefined, code: codeInfo ? codeInfo.code : undefined } });
     if (error || !data?.authorization_url) { btn.disabled = false; return say(await reasonFrom(error, "Could not start checkout. Please try again."), "error"); }
     window.location.href = data.authorization_url;
   }
@@ -292,7 +324,7 @@
   async function joinPlan(planId, btn) {
     if (!session) { window.location.href = "auth.html"; return; }
     btn.disabled = true; say("Starting checkout…");
-    const { data, error } = await supabaseClient.functions.invoke("create-membership-checkout", { body: { plan_id: planId, ref: currentRef() || undefined } });
+    const { data, error } = await supabaseClient.functions.invoke("create-membership-checkout", { body: { plan_id: planId, ref: currentRef() || undefined, code: codeInfo ? codeInfo.code : undefined } });
     if (error || !data?.authorization_url) { btn.disabled = false; return say(await reasonFrom(error, "Could not start checkout. Please try again."), "error"); }
     window.location.href = data.authorization_url;
   }
@@ -343,6 +375,10 @@
       so.onclick = async () => { await supabaseClient.auth.signOut(); window.location.href = "shop.html"; };
     }
     await refresh();
+    $("dc-apply").addEventListener("click", applyDiscount);
+    $("dc").addEventListener("keydown", (e) => { if (e.key === "Enter") applyDiscount(); });
+    const linkCode = params.get("code");
+    if (linkCode) { $("dc").value = linkCode.slice(0, 30); await applyDiscount(); }
     const reference = params.get("reference");
     if (session && reference) await confirmPayment(reference);
   })();
